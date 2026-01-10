@@ -1,19 +1,21 @@
 package com.sanstha.sanstha_backend.service;
 
 import java.time.LocalDateTime;
+import java.util.Random;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.sanstha.sanstha_backend.dto.LoginRequest;
-import com.sanstha.sanstha_backend.dto.LoginResponse;
+import com.sanstha.sanstha_backend.dto.OtpRequest;
+import com.sanstha.sanstha_backend.dto.OtpVerifyRequest;
 import com.sanstha.sanstha_backend.dto.RegisterRequest;
-import com.sanstha.sanstha_backend.dto.RegisterResponse;
+import com.sanstha.sanstha_backend.dto.JwtResponse;
+import com.sanstha.sanstha_backend.entity.OtpCode;
 import com.sanstha.sanstha_backend.entity.Role;
 import com.sanstha.sanstha_backend.entity.User;
-import com.sanstha.sanstha_backend.exception.UserAlreadyExistsException;
+import com.sanstha.sanstha_backend.repository.OtpRepository;
 import com.sanstha.sanstha_backend.repository.UserRepository;
 import com.sanstha.sanstha_backend.util.JwtUtil;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,43 +23,71 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserService {
 
-	private final UserRepository userRepository;
-	private final PasswordEncoder passwordEncoder;
-	private final JwtUtil jwtUtil;
+    private final UserRepository userRepository;
+    private final OtpRepository otpRepository;
+    private final JwtUtil jwtUtil;
 
-	public RegisterResponse register(RegisterRequest request) {
+    // REGISTER USER
+    public String register(RegisterRequest request) {
 
-		if (userRepository.existsByEmail(request.getEmail())) {
-			throw new UserAlreadyExistsException("Email already exists");
-		}
+        if (userRepository.existsByMobile(request.getMobile())) {
+            throw new RuntimeException("Mobile already exists");
+        }
 
-		User user = User.builder().name(request.getName()).email(request.getEmail())
-				.password(passwordEncoder.encode(request.getPassword())).role(Role.USER).active(true)
-				.createdAt(LocalDateTime.now()).build();
+        User user = User.builder()
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .mobile(request.getMobile())
+                .city(request.getCity())
+                .age(request.getAge())
+                .role(Role.USER)
+                .active(true)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-		User savedUser = userRepository.save(user);
+        userRepository.save(user);
 
-		return RegisterResponse.builder().userId(savedUser.getId()).name(savedUser.getName())
-				.email(savedUser.getEmail()).role(savedUser.getRole().name()).message("Registration successful")
-				.build();
-	}
+        return "Registration successful";
+    }
 
-	public LoginResponse login(LoginRequest request) {
+    @Transactional
+    public String sendOtp(OtpRequest request) {
 
-		User user = userRepository.findByEmail(request.getEmail())
-				.orElseThrow(() -> new RuntimeException("Invalid Credential"));
+        String otp = String.valueOf(new Random().nextInt(900000) + 100000);
 
-		if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-			throw new RuntimeException("Invalid Credential");
-		}
+        OtpCode otpCode = OtpCode.builder()
+                .mobile(request.getMobile())
+                .otp(otp)
+                .expiryTime(LocalDateTime.now().plusMinutes(5))
+                .build();
 
-		if (!user.getActive()) {
-			throw new RuntimeException("Account Disabled");
-		}
+        otpRepository.save(otpCode);
 
-		String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
+        // TEMP: print OTP in console for testing
+        System.out.println("OTP: " + otp);
 
-		return LoginResponse.builder().token(token).role(user.getRole().name()).message("Login Successful").build();
-	}
+        return "OTP sent successfully";
+    }
 
+    // VERIFY OTP + LOGIN
+    public JwtResponse verifyOtp(OtpVerifyRequest request) {
+
+        OtpCode otpCode = otpRepository.findByMobile(request.getMobile())
+                .orElseThrow(() -> new RuntimeException("OTP not found"));
+
+        if (otpCode.getExpiryTime().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("OTP expired");
+        }
+
+        if (!otpCode.getOtp().equals(request.getOtp())) {
+            throw new RuntimeException("Invalid OTP");
+        }
+
+        User user = userRepository.findByMobile(request.getMobile())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        String token = jwtUtil.generateToken(user.getMobile(), user.getRole().name());
+
+        return new JwtResponse(token, user.getRole().name());
+    }
 }

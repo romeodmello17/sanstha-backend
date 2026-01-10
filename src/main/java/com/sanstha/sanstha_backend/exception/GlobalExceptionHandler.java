@@ -12,21 +12,19 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-	@ExceptionHandler(UserAlreadyExistsException.class)
-	public ResponseEntity<Map<String, String>> handleUserExists(UserAlreadyExistsException ex) {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
 
-		Map<String, String> response = new HashMap<>();
-		response.put("error", ex.getMessage());
+        Map<String, String> errors = new HashMap<>();
 
-		return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-	}
+        ex.getBindingResult().getFieldErrors()
+                .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
 
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        return ResponseEntity.badRequest().body(errors);
+    }
 
-		Map<String, String> errors = new HashMap<>();
-		ex.getBindingResult().getFieldErrors().forEach(err -> errors.put(err.getField(), err.getDefaultMessage()));
-
-		return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
-	}
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<?> handleRuntime(RuntimeException ex) {
+        return ResponseEntity.badRequest().body(ex.getMessage());
+    }
 }

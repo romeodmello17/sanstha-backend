@@ -17,27 +17,45 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ContentService {
-	private final ContentRepository contentRepository;
-	private final UserRepository userRepository;
 
-	public ContentResponse addContent(ContentRequest request, String adminEmail) {
+    private final ContentRepository contentRepository;
+    private final UserRepository userRepository;
 
-		User admin = userRepository.findByEmail(adminEmail).orElseThrow();
+    public ContentResponse addContent(ContentRequest request, String adminMobile) {
 
-		Content content = Content.builder().title(request.getTitle()).description(request.getDescription())
-				.type(request.getType()).mediaUrl(request.getMediaUrl()).uploadedBy(admin)
-				.createdAt(LocalDateTime.now()).build();
+        User admin = userRepository.findByMobile(adminMobile)
+                .orElseThrow(() -> new RuntimeException("Admin not found"));
 
-		Content saved = contentRepository.save(content);
+        Content content = Content.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .type(request.getType())
+                .mediaUrl(request.getMediaUrl())
+                .uploadedBy(admin)
+                .createdAt(LocalDateTime.now())
+                .build();
 
-		return ContentResponse.builder().id(saved.getId()).title(saved.getTitle()).description(saved.getDescription())
-				.type(saved.getType()).mediaUrl(saved.getMediaUrl()).build();
-	}
+        Content saved = contentRepository.save(content);
 
-	public List<ContentResponse> getContentByType(String type) {
-		return contentRepository.findByType(type).stream()
-				.map(c -> ContentResponse.builder().id(c.getId()).title(c.getTitle()).description(c.getDescription())
-						.type(c.getType()).mediaUrl(c.getMediaUrl()).build())
-				.toList();
-	}
+        return ContentResponse.builder()
+                .id(saved.getId())
+                .title(saved.getTitle())
+                .description(saved.getDescription())
+                .type(saved.getType())
+                .mediaUrl(saved.getMediaUrl())
+                .build();
+    }
+
+    public List<ContentResponse> getContentByType(String type) {
+
+        return contentRepository.findByType(type).stream()
+                .map(c -> ContentResponse.builder()
+                        .id(c.getId())
+                        .title(c.getTitle())
+                        .description(c.getDescription())
+                        .type(c.getType())
+                        .mediaUrl(c.getMediaUrl())
+                        .build())
+                .toList();
+    }
 }

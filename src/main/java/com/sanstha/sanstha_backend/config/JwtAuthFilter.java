@@ -32,6 +32,18 @@ public class JwtAuthFilter extends OncePerRequestFilter{
             FilterChain filterChain
     ) throws ServletException, IOException {
 
+    	System.out.println("Request URL: " + request.getRequestURI());
+    	System.out.println("Authorization Header: " + request.getHeader("Authorization"));
+
+    	
+        String path = request.getServletPath();
+
+        
+        if (path.startsWith("/api/auth/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
@@ -40,13 +52,15 @@ public class JwtAuthFilter extends OncePerRequestFilter{
 
             try {
                 Claims claims = jwtUtil.validateToken(token);
+                System.out.println("JWT Subject: " + claims.getSubject());
+                System.out.println("JWT Role: " + claims.get("role"));
 
-                String email = claims.getSubject();
+                String mobile = claims.getSubject();   // now using mobile
                 String role = claims.get("role", String.class);
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                email,
+                                mobile,
                                 null,
                                 List.of(new SimpleGrantedAuthority("ROLE_" + role))
                         );
@@ -56,6 +70,7 @@ public class JwtAuthFilter extends OncePerRequestFilter{
                 );
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                System.out.println("Authentication set for: " + mobile);
 
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
@@ -63,5 +78,8 @@ public class JwtAuthFilter extends OncePerRequestFilter{
         }
 
         filterChain.doFilter(request, response);
+        
+
     }
+
 }

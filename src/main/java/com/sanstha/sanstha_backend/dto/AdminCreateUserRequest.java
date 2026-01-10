@@ -6,9 +6,11 @@ import lombok.Setter;
 @Getter
 @Setter
 public class AdminCreateUserRequest {
-    private String name;
-    private String email;
-    private String password;
-    private String role; 
-}
 
+    private String firstName;
+    private String lastName;
+    private String mobile;
+    private String city;
+    private Integer age;
+    private String role;   // USER / ADMIN
+}

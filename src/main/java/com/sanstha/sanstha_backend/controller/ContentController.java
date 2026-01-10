@@ -2,7 +2,8 @@ package com.sanstha.sanstha_backend.controller;
 
 import java.util.List;
 
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,9 +25,13 @@ public class ContentController {
 	private final ContentService contentService;
 
 	@PostMapping
-	public ContentResponse addContent(@RequestBody ContentRequest request,
-			@AuthenticationPrincipal String email) {
-		return contentService.addContent(request, email);
+	@PreAuthorize("hasRole('ADMIN')")
+	public ContentResponse addContent(
+	        @RequestBody ContentRequest request,
+	        Authentication authentication
+	) {
+	    String mobile = authentication.getName();
+	    return contentService.addContent(request, mobile);
 	}
 
 	@GetMapping("/{type}")

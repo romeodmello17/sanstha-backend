@@ -8,8 +8,8 @@ import com.sanstha.sanstha_backend.entity.User;
 
 public interface UserRepository extends JpaRepository<User , Long>{
 	
-	 Optional<User>findByEmail(String email);
-	 
-	 boolean existsByEmail(String email);
+	Optional<User> findByMobile(String mobile);
+	boolean existsByMobile(String mobile);
+
 
 }

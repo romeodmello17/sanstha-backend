@@ -6,8 +6,6 @@ import com.sanstha.sanstha_backend.entity.Role;
 import com.sanstha.sanstha_backend.entity.User;
 import com.sanstha.sanstha_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -18,29 +16,32 @@ import java.util.List;
 public class AdminService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
 
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll().stream().map(user -> UserResponse.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .active(user.getActive())
-                .build())
-        		.toList();
+        return userRepository.findAll().stream()
+                .map(user -> UserResponse.builder()
+                        .id(user.getId())
+                        .firstName(user.getFirstName())
+                        .lastName(user.getLastName())
+                        .mobile(user.getMobile())
+                        .role(user.getRole().name())
+                        .active(user.getActive())
+                        .build())
+                .toList();
     }
-    
+
     public void createUser(AdminCreateUserRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already exists");
+        if (userRepository.existsByMobile(request.getMobile())) {
+            throw new RuntimeException("Mobile already exists");
         }
 
         User user = User.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .mobile(request.getMobile())
+                .city(request.getCity())
+                .age(request.getAge())
                 .role(Role.valueOf(request.getRole()))
                 .active(true)
                 .createdAt(LocalDateTime.now())
@@ -48,5 +49,4 @@ public class AdminService {
 
         userRepository.save(user);
     }
-
 }

@@ -1,5 +1,6 @@
 package com.sanstha.sanstha_backend.entity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -12,37 +13,60 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
-@Data
-@Table(name = "users")
+@Getter
+@Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@Table(name = "users")
 public class User {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-	@Column(nullable = false)
-	private String name;
+    private String firstName;
+    private String lastName;
 
-	@Column(nullable = false, unique = true)
-	private String email;
+    @Column(length = 500)
+    private String fullAddress;
 
-	@Column(nullable = false)
-	private String password;
+    private String villageAddress;
+    private String city;
 
-	@Enumerated(EnumType.STRING)
-	@Column(nullable = false)
-	private Role role;
+    private String aadharNumber;
+    private String mobile;
+    private Integer age;
 
-	@Column(nullable = false)
-	private Boolean active = true;
+    // Malkari (Only true/false)
+    private Boolean isMalkariDevotee;
 
-	@Column(nullable = false, name = "created_at")
-	private LocalDateTime createdAt;
+    // Spiritual Initiation
+    private Boolean spiritualInitiation;
+    private LocalDate initiationDate;
+    private String initiationPlace;
+
+    // Multiple Wari (comma separated)
+    private String wariParticipation;
+
+    // MAIN / SECONDARY
+    private String devoteeType;
+
+    private Boolean active;
+    private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    private Role role;
 }
+
+
+
+
+
+
+
